@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#4CAF50">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="冰箱管家">
+  <title>🧊 冰箱食材管家</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧊</text></svg>">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧊</text></svg>">
+</head>
+<body>
+
+  <!-- 安装提示 -->
+  <div class="install-banner" id="install-banner" onclick="installPWA()">
+    💡 点击添加到手机桌面，离线也能使用
+  </div>
+
+  <!-- 头部 -->
+  <header class="app-header">
+    <h1>🧊 冰箱管家</h1>
+    <span class="header-date" id="header-date"></span>
+  </header>
+
+  <!-- 临期/过期警示条 -->
+  <div class="alert-bar" id="alert-bar"></div>
+
+  <!-- ========== 首页仪表盘 ========== -->
+  <div class="view active" id="view-dashboard">
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-num" id="stat-total">0</div><div class="stat-label">总库存</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-fridge">0</div><div class="stat-label">冷藏</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-freezer">0</div><div class="stat-label">冷冻</div></div>
+      <div class="stat-card expiring"><div class="stat-num" id="stat-expiring">0</div><div class="stat-label">临期/过期</div></div>
+    </div>
+    <div class="filter-bar">
+      <select id="filter-storage">
+        <option value="all">全部储存</option>
+        <option value="fridge">🌡️ 冷藏</option>
+        <option value="freezer">❄️ 冷冻</option>
+      </select>
+      <select id="filter-status">
+        <option value="all">全部状态</option>
+        <option value="warning">🟠 临期</option>
+        <option value="expired">🔴 已过期</option>
+      </select>
+    </div>
+    <div class="inventory-list" id="inventory-list"></div>
+  </div>
+
+  <!-- ========== 添加食材 ========== -->
+  <div class="view" id="view-add">
+    <div class="search-box">
+      <input type="text" id="food-search" placeholder="🔍 搜索食材名称..." autocomplete="off">
+    </div>
+    <div class="category-filter">
+      <select id="category-filter"></select>
+    </div>
+    <div class="search-results" id="search-results"></div>
+
+    <div class="add-form" id="add-form">
+      <div class="selected-food">📝 <span id="add-food-name"></span></div>
+      <input type="hidden" id="add-food-id">
+      <div class="form-row">
+        <div class="form-group">
+          <label>数量</label>
+          <input type="number" id="add-quantity" value="1" min="0.1" step="0.1">
+        </div>
+        <div class="form-group">
+          <label>单位</label>
+          <select id="add-unit">
+            <option value="份">份</option><option value="个">个</option><option value="斤">斤</option>
+            <option value="把">把</option><option value="盒">盒</option><option value="袋">袋</option>
+            <option value="瓶">瓶</option><option value="包">包</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>储存方式</label>
+        <select id="add-storage-type">
+          <option value="fridge">🌡️ 冷藏</option>
+          <option value="freezer">❄️ 冷冻</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>保鲜天数（可手动修改，将永久覆盖默认值）</label>
+        <input type="number" id="add-expiry-days" value="7" min="0">
+      </div>
+      <div class="form-group">
+        <label>备注（可选）</label>
+        <input type="text" id="add-notes" placeholder="如：妈妈寄的腊肉">
+      </div>
+      <button class="btn-primary" id="btn-add-submit">✅ 确认存入</button>
+    </div>
+  </div>
+
+  <!-- ========== 取出食材 ========== -->
+  <div class="view" id="view-remove">
+    <div style="padding:12px 16px;">
+      <p style="font-size:13px;color:var(--text-secondary);">点击需要取出的食材</p>
+    </div>
+    <div class="inventory-list" id="remove-list"></div>
+  </div>
+
+  <!-- ========== AI 菜谱 ========== -->
+  <div class="view" id="view-recipes">
+    <div class="recipe-preference-select">
+      <select id="recipe-preference">
+        <option value="">🍽️ 全部类型</option>
+        <option value="快手菜">⚡ 快手菜</option>
+        <option value="减脂餐">🥗 减脂餐</option>
+        <option value="素食">🥬 素食</option>
+        <option value="儿童餐">👶 儿童餐</option>
+      </select>
+    </div>
+    <div id="recipe-results"></div>
+  </div>
+
+  <!-- ========== 操作历史 ========== -->
+  <div class="view" id="view-history">
+    <div class="history-list" id="history-list"></div>
+  </div>
+
+  <!-- ========== 设置 ========== -->
+  <div class="view" id="view-settings">
+    <div class="settings-section">
+      <h3>🤖 AI 菜谱设置</h3>
+      <div class="form-group">
+        <label>API 提供商</label>
+        <select id="setting-api-provider">
+          <option value="deepseek">DeepSeek（推荐，免费额度）</option>
+          <option value="qwen">通义千问（阿里云，免费额度）</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>API Key</label>
+        <input type="password" id="setting-api-key" placeholder="输入你的 API Key">
+        <div class="hint">
+          <a href="https://platform.deepseek.com/api_keys" target="_blank">获取 DeepSeek API Key</a>
+          &nbsp;|&nbsp;
+          <a href="https://dashscope.console.aliyun.com/apiKey" target="_blank">获取通义千问 API Key</a>
+        </div>
+      </div>
+      <button class="btn-primary" id="btn-save-settings">💾 保存设置</button>
+    </div>
+
+    <div class="settings-section">
+      <h3>📦 数据管理</h3>
+      <button class="btn-primary" id="btn-export">📥 导出数据备份</button>
+      <button class="btn-secondary" id="btn-import">📤 导入数据恢复</button>
+      <input type="file" id="import-file" accept=".json" style="display:none;">
+      <button class="btn-danger" id="btn-clear-data">🗑️ 清除全部数据</button>
+    </div>
+
+    <div class="settings-section">
+      <h3>📖 关于</h3>
+      <p style="font-size:13px;color:var(--text-secondary);line-height:1.8;">
+        冰箱食材管家 v1.0<br>
+        纯前端 PWA 应用，数据存储在手机浏览器本地<br>
+        无需注册、无需微信、无需硬件<br>
+        开源免费，欢迎改进
+      </p>
+    </div>
+  </div>
+
+  <!-- ========== 底部导航 ========== -->
+  <nav class="tab-bar">
+    <button class="tab-btn active" data-view="dashboard">
+      <span class="tab-icon">🏠</span>首页
+    </button>
+    <button class="tab-btn" data-view="add">
+      <span class="tab-icon">📥</span>存入
+    </button>
+    <button class="tab-btn" data-view="remove">
+      <span class="tab-icon">📤</span>取出
+    </button>
+    <button class="tab-btn" data-view="recipes">
+      <span class="tab-icon">🍳</span>菜谱
+    </button>
+    <button class="tab-btn" data-view="settings">
+      <span class="tab-icon">⚙️</span>设置
+    </button>
+  </nav>
+
+  <!-- ========== 弹窗：食材详情 ========== -->
+  <div class="modal" id="modal-detail">
+    <div class="modal-overlay"></div>
+    <div class="modal-content">
+      <button class="modal-close">✕</button>
+      <div class="detail-header" id="detail-name"></div>
+      <div class="detail-row"><span class="dl">数量</span><span class="dv" id="detail-quantity"></span></div>
+      <div class="detail-row"><span class="dl">储存方式</span><span class="dv" id="detail-storage"></span></div>
+      <div class="detail-row"><span class="dl">存入日期</span><span class="dv" id="detail-stored"></span></div>
+      <div class="detail-row"><span class="dl">到期日期</span><span class="dv" id="detail-expiry"></span></div>
+      <div class="detail-row"><span class="dl">状态</span><span class="dv" id="detail-status"></span></div>
+      <button class="btn-small" id="btn-quick-remove" style="margin-top:12px;">📤 取出此食材</button>
+    </div>
+  </div>
+
+  <!-- ========== 弹窗：取出食材 ========== -->
+  <div class="modal" id="modal-remove">
+    <div class="modal-overlay"></div>
+    <div class="modal-content">
+      <button class="modal-close">✕</button>
+      <h3 style="margin-bottom:12px;">📤 取出食材</h3>
+      <input type="hidden" id="remove-item-data">
+      <div style="font-size:18px;font-weight:700;margin-bottom:12px;" id="remove-item-name"></div>
+      <div class="remove-form">
+        <div class="form-group">
+          <label>取出数量（最大 <span id="remove-max"></span>）</label>
+          <input type="number" id="remove-quantity" value="1" min="0.1" step="0.1">
+        </div>
+        <div class="btn-row">
+          <button class="btn-primary" id="btn-remove-part">📤 部分取出</button>
+          <button class="btn-small" id="btn-remove-all">🗑️ 全部取出</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 弹窗：菜谱触发 ========== -->
+  <div class="modal" id="modal-recipe-trigger">
+    <div class="modal-overlay"></div>
+    <div class="modal-content">
+      <div class="recipe-trigger-content">
+        <div class="icon">🍳</div>
+        <h3>已取出 <span id="recipe-trigger-item"></span></h3>
+        <p>是否查看推荐菜谱？</p>
+        <button class="btn-primary" id="btn-recipe-go" style="margin-top:12px;">✨ 查看菜谱</button>
+        <button class="btn-secondary" id="btn-recipe-skip">暂不需要</button>
+        <p class="auto-hint">5 秒后自动跳转</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== JS 文件 ========== -->
+  <script src="food-data.js"></script>
+  <script src="app.js"></script>
+
+  <!-- PWA 安装逻辑 -->
+  <script>
+    // 显示日期
+    document.getElementById('header-date').textContent = new Date().toLocaleDateString('zh-CN', { month: 'short', day: 'numeric', weekday: 'short' });
+
+    // PWA 安装
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('install-banner').style.display = 'block';
+    });
+
+    function installPWA() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(() => {
+          document.getElementById('install-banner').style.display = 'none';
+        });
+      } else {
+        alert('请使用浏览器的「添加到主屏幕」功能手动添加');
+      }
+    }
+
+    // iOS 检测：Safari 不触发 beforeinstallprompt
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !window.navigator.standalone) {
+      setTimeout(() => {
+        document.getElementById('install-banner').style.display = 'block';
+        document.getElementById('install-banner').textContent = '💡 点击分享按钮 → 添加到主屏幕，离线也能使用';
+        document.getElementById('install-banner').onclick = null;
+      }, 2000);
+    }
+
+    // 已安装后隐藏
+    if (window.matchMedia('(display-mode: standalone)').matches) {
+      document.getElementById('install-banner').style.display = 'none';
+    }
+  </script>
+</body>
+</html>

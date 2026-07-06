@@ -1,0 +1,19 @@
+{
+  "name": "冰箱食材管家",
+  "short_name": "冰箱管家",
+  "description": "智能冰箱食材管理，AI 菜谱推荐",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F5F5",
+  "theme_color": "#4CAF50",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧊</text></svg>",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "categories": ["lifestyle", "food"],
+  "lang": "zh-CN"
+}
